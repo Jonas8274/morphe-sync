@@ -1,0 +1,75 @@
+name: Sync GitHub Releases
+
+on:
+  workflow_dispatch:
+  schedule:
+    # Every 6 hours (SGT: 02:00, 08:00, 14:00, 20:00)
+    - cron: "0 */6 * * *"
+  push:
+    paths:
+      - "repos.txt"
+      - "sync-releases-forgejo.py"
+      - ".forgejo/workflows/sync-releases.yml"
+
+jobs:
+  sync:
+    runs-on: self-hosted
+
+    steps:
+      - name: Checkout repository
+        uses: https://data.forgejo.org/actions/checkout@v7
+
+      - name: Check Python
+        run: python3 --version
+
+      
+      - name: Diagnose GitHub API access
+        env:
+          GITHUB_TOKEN: ${{ secrets.GH_TOKEN }}
+        run: |
+          python3 - <<'PY'
+          import os, json, urllib.request, urllib.error
+
+          token = os.environ.get("GITHUB_TOKEN", "")
+          print("GitHub token present:", bool(token))
+          print("GitHub token length:", len(token))
+
+          headers = {
+              "Accept": "application/vnd.github+json",
+              "User-Agent": "release-sync"
+          }
+
+          if token:
+              headers["Authorization"] = "Bearer " + token
+
+          for endpoint in [
+              "https://api.github.com/user",
+              "https://api.github.com/rate_limit",
+              "https://api.github.com/repos/MorpheApp/morphe-patches/releases?per_page=1"
+          ]:
+              print("\nTesting:", endpoint)
+
+              try:
+                  req = urllib.request.Request(endpoint, headers=headers)
+                  with urllib.request.urlopen(req, timeout=30) as response:
+                      data = json.load(response)
+                      if endpoint.endswith("/user"):
+                          print("Authenticated as:", data.get("login"))
+                      elif "rate_limit" in endpoint:
+                          print("Core API:", data["resources"]["core"])
+                      else:
+                          print("Release API: SUCCESS")
+                          print("Releases returned:", len(data))
+
+              except urllib.error.HTTPError as e:
+                  print("HTTP ERROR:", e.code)
+                  print("Response:", e.read().decode()[:1500])
+          PY
+
+      - name: Sync releases
+        env:
+          FORGEJO_URL: https://opencommit.eu
+          FORGEJO_TOKEN: ${{ secrets.SYNC_TOKEN }}
+          FORGEJO_OWNER: ${{ vars.SYNC_OWNER }}
+          GITHUB_TOKEN: ${{ secrets.GH_TOKEN }}
+        run: python3 sync-releases-forgejo.py repos.txt

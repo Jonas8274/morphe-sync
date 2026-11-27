@@ -1,0 +1,31 @@
+name: Mirror Git Repositories
+
+on:
+  workflow_dispatch:
+  schedule:
+    # Every 4 hours (Singapore time: 00:00, 04:00, 08:00, 12:00, 16:00, 20:00)
+    - cron: "0 */4 * * *"
+  push:
+    paths:
+      - "repos.txt"
+      - "mirror-repositories.py"
+      - ".forgejo/workflows/mirror-repositories.yml"
+
+jobs:
+  mirror:
+    runs-on: self-hosted
+    steps:
+      - name: Checkout repository
+        uses: https://data.forgejo.org/actions/checkout@v7
+
+      - name: Check Git
+        run: git --version
+
+      - name: Mirror branches, tags, and history
+        env:
+          FORGEJO_URL: https://opencommit.eu
+          FORGEJO_TOKEN: ${{ secrets.SYNC_TOKEN }}
+          FORGEJO_OWNER: ${{ vars.SYNC_OWNER }}
+          GITHUB_TOKEN: ${{ secrets.GH_TOKEN }}
+          GITLAB_TOKEN: ${{ secrets.GITLAB_TOKEN }}
+        run: python3 mirror-repositories.py

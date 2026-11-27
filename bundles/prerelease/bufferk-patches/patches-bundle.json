@@ -1,0 +1,7 @@
+{
+  "created_at": "2026-10-25T06:38:56",
+  "description": "## [1.8.1](https://opencommit.eu/Jonas8272/bufferk-patches/compare/v1.8.0...v1.8.1) (2026-10-25)\n\n### 🐛 Bug Fixes\n\n* trigger stable release with MyGate 7.38.2 and Medium 4.5.1784910928 ports ([f34861b](https://opencommit.eu/Jonas8272/bufferk-patches/commit/f34861b9c08848b51ca098acf24c5bfb55a46dad))",
+  "download_url": "https://opencommit.eu/Jonas8272/bufferk-patches/releases/download/v1.8.1/patches-1.8.1.mpp",
+  "signature_download_url": "",
+  "version": "1.8.1"
+}

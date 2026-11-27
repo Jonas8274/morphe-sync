@@ -1,0 +1,38 @@
+name: Sync patches bundles
+
+on:
+  schedule:
+      # Every 6 hours (SGT: 02:00, 08:00, 14:00, 20:00)
+    - cron: "0 */6 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - sync-json.py
+      - .forgejo/workflows/sync-json.yaml
+      - repos.txt
+
+jobs:
+  sync:
+    runs-on: self-hosted
+    steps:
+      - uses: https://data.forgejo.org/actions/checkout@v4
+
+      - name: Fetch latest bundles
+        run: python3 sync-json.py
+
+      # also runs if one repo failed, so the others still get saved
+      - name: Commit changes
+        if: ${{ !cancelled() }}
+        run: |
+          [ -d bundles ] || exit 0
+          git add bundles
+          if git diff --cached --quiet; then
+            echo "No changes"
+            exit 0
+          fi
+          git config user.name "morphe-sync bot"
+          git config user.email "actions@noreply.localhost"
+          git commit -m "chore: update patches bundles"
+          git pull --rebase origin main
+          git push origin HEAD:main
